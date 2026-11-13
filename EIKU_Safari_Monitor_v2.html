@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>EIKU 監視盤</title>
+<style>body{background:#fff;color:#111;font-family:-apple-system,BlinkMacSystemFont,'Helvetica Neue',sans-serif;margin:16px;font-size:17px;font-weight:600}header{font-size:23px;font-weight:800;margin-bottom:8px}#info{font-size:13px;color:#555;margin-bottom:14px;font-weight:400}#status{font-size:14px;margin-bottom:10px;color:#555}pre{font-family:inherit;white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.5;margin:0;font-weight:650} .error{color:#b00020}</style></head><body><header>EIKU 監視盤</header><div id="info">60秒ごとに自動取得</div><div id="status">データ取得中…</div><pre id="data"></pre>
+<script>
+const raw='https://gist.githubusercontent.com/gontaark/5133a45e374f521cf7ab27fba0ca8f12/raw/eiku_status.txt';
+let busy=false;
+async function update(){
+ if(busy)return;
+ busy=true;
+ const status=document.getElementById('status');
+ try{
+  const url=raw+'?refresh='+Date.now();
+  const r=await fetch(url,{cache:'no-store'});
+  if(!r.ok)throw Error('HTTP '+r.status);
+  const content=await r.text();
+  if(!content.includes('EIKU 監視状況'))throw Error('監視データの形式が違います');
+  document.getElementById('data').textContent=content;
+  status.className='';
+  status.textContent='取得成功：'+new Date().toLocaleTimeString('ja-JP');
+ }catch(e){
+  status.className='error';
+  status.textContent='取得失敗：'+e.message+'（前回の表示が残っている場合があります）';
+ }finally{busy=false;}
+}
+update();setInterval(update,60000);
+</script></body></html>
