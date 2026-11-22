@@ -14,7 +14,7 @@ async function update(){
   if(!r.ok)throw Error('HTTP '+r.status);
   const content=await r.text();
   if(!content.includes('EIKU 監視状況'))throw Error('監視データの形式が違います');
-  document.getElementById('data').textContent=content.replace(/(CTP[①②③]|WBW|BW)[ \t　]+(?=CTP[①②③]|WBW|BW)/g,'$1  ');
+  document.getElementById('data').textContent=content.replace(/([ \t]*\/[ \t]*)(?=(?:CTP[①②③]|BW|WBW)(?:[:：]|[ \t\r\n]|$))/g,'  ');
   status.className='';
   status.textContent='取得成功：'+new Date().toLocaleTimeString('ja-JP');
  }catch(e){
