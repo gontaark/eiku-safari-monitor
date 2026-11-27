@@ -1,0 +1,22 @@
+<!doctype html>
+<html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>直近PA一覧</title><style>body{margin:4px;font-family:-apple-system,sans-serif;background:#fff;color:#111}#status{font-size:13px;margin:3px 0}iframe{width:100%;height:calc(100dvh - 32px);border:0}</style></head><body><div id="status">取得中…</div><iframe id="data" title="直近PA一覧" sandbox=""></iframe><script>
+const gist='5133a45e374f521cf7ab27fba0ca8f12';
+const compactCSS=`<style>html{-webkit-text-size-adjust:100%}body{margin:4px!important;font:13px -apple-system,sans-serif!important}h2{font-size:17px!important;margin:0!important}p{margin:3px 0!important}small{font-size:10px!important;margin:1px 0!important}section{padding:4px 6px!important;margin:4px 0!important;border-left-width:3px!important;border-radius:4px!important}section>b{font-size:14px!important}section>small{display:inline!important;margin-left:4px!important}.event{padding:3px 0!important;font-size:12px!important;line-height:1.35!important;overflow-wrap:anywhere}.event small{display:inline!important;margin-left:4px!important}</style>`;
+function compact(content){
+ const doc=new DOMParser().parseFromString(content,'text/html');
+ const norm=s=>s.replace(/^現在\s*[:：]\s*/,'').replace(/\s+/g,'').trim();
+ for(const section of doc.querySelectorAll('section')){
+  const current=Array.from(section.children).find(e=>e.tagName==='SMALL');
+  for(const event of section.querySelectorAll('.event')){
+   for(const small of event.querySelectorAll('small')){if(current&&norm(current.textContent)&&norm(current.textContent)===norm(small.textContent))small.remove();}
+   const walker=doc.createTreeWalker(event,NodeFilter.SHOW_TEXT);let n;
+   while(n=walker.nextNode()){n.nodeValue=n.nodeValue.replace(/\b20\d{2}\.(\d{2})\.(\d{2})(?=\s+\d{2}:\d{2})/g,'$1/$2');}
+  }
+ }
+ doc.head.insertAdjacentHTML('beforeend',compactCSS);
+ return '<!doctype html>'+doc.documentElement.outerHTML;
+}
+let previous=null;
+async function update(){const status=document.getElementById('status');try{const r=await fetch('https://api.github.com/gists/'+gist+'?t='+Date.now(),{cache:'no-store',headers:{Accept:'application/vnd.github+json'}});if(!r.ok)throw Error('HTTP '+r.status);const j=await r.json();const f=j.files?.['eiku_active_pa.html'];if(!f)throw Error('直近PAデータがありません');let content=f.content;if(f.truncated||typeof content!=='string'){const raw=await fetch(f.raw_url,{cache:'no-store'});if(!raw.ok)throw Error('Raw HTTP '+raw.status);content=await raw.text();}if(content!==previous){document.getElementById('data').srcdoc=compact(content);previous=content;}status.textContent='取得成功：'+new Date().toLocaleTimeString('ja-JP');}catch(e){status.textContent='取得失敗：'+e.message+'（前回の表示が残っている場合があります）';}}
+update();setInterval(update,60000);
+</script></body></html>
